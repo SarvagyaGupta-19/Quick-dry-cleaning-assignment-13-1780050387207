@@ -1,8 +1,9 @@
 import React from 'react';
-import type { Order } from './App';
+import type { GarmentStatus, Order } from './App';
 
 interface Props {
   orders: Order[];
+  selectedStatus: 'all' | GarmentStatus;
 }
 
 const statusLabel: Record<string, string> = {
@@ -12,9 +13,17 @@ const statusLabel: Record<string, string> = {
   delivered: 'Delivered',
 };
 
-export const OrdersList: React.FC<Props> = ({ orders }) => {
+export const OrdersList: React.FC<Props> = ({ orders, selectedStatus }) => {
   if (orders.length === 0) {
     return <p>No active orders.</p>;
+  }
+
+  const hasMatchingGarments = orders.some((order) =>
+    order.garments.some((garment) => selectedStatus === 'all' || garment.status === selectedStatus),
+  );
+
+  if (!hasMatchingGarments) {
+    return <p>No garments match the selected status.</p>;
   }
 
   return (
@@ -33,13 +42,19 @@ export const OrdersList: React.FC<Props> = ({ orders }) => {
             <span>{order.customerName}</span>
           </div>
           <small>Created: {new Date(order.createdAt).toLocaleString()}</small>
-          <ul>
-            {order.garments.map((g) => (
-              <li key={g.id}>
-                {g.description} - <em>{statusLabel[g.status] ?? g.status}</em>
-              </li>
-            ))}
-          </ul>
+          {order.garments.some((g) => selectedStatus === 'all' || g.status === selectedStatus) ? (
+            <ul>
+              {order.garments
+                .filter((g) => selectedStatus === 'all' || g.status === selectedStatus)
+                .map((g) => (
+                  <li key={g.id}>
+                    {g.description} - <em>{statusLabel[g.status] ?? g.status}</em>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p style={{ marginTop: '0.5rem' }}>No garments in this order match the selected status.</p>
+          )}
         </div>
       ))}
     </div>
